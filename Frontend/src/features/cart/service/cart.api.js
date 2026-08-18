@@ -2,7 +2,7 @@ import axios from "axios"
 
 
 const cartApiInstance = axios.create({
-    baseURL: "/api/cart",
+    baseURL: " https://e-commerce-1-l2lo.onrender.com/api/cart",
     withCredentials: true
 })
 

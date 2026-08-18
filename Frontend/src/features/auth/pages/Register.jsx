@@ -3,6 +3,36 @@ import { useAuth } from "../hook/useAuth";
 import { useNavigate } from 'react-router';
 import ContinueWithGoogle from '../components/ContinueWithGoogle';
 
+const validateRegister = (values) => {
+    const nextErrors = {};
+
+    if (!values.fullName.trim()) {
+        nextErrors.fullName = 'Full name is required';
+    } else if (values.fullName.trim().length < 3) {
+        nextErrors.fullName = 'Full name must be at least 3 characters long';
+    }
+
+    if (!values.contactNumber.trim()) {
+        nextErrors.contactNumber = 'Contact number is required';
+    } else if (!/^\d{10}$/.test(values.contactNumber.replace(/\D/g, ''))) {
+        nextErrors.contactNumber = 'Contact number must be a 10-digit number';
+    }
+
+    if (!values.email.trim()) {
+        nextErrors.email = 'Email is required';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
+        nextErrors.email = 'Please enter a valid email address';
+    }
+
+    if (!values.password) {
+        nextErrors.password = 'Password is required';
+    } else if (values.password.length < 6) {
+        nextErrors.password = 'Password must be at least 6 characters long';
+    }
+
+    return nextErrors;
+};
+
 const Register = () => {
     const { handleRegister } = useAuth();
     const navigate = useNavigate();
@@ -15,35 +45,60 @@ const Register = () => {
         isSeller: false
     });
 
+    const [errors, setErrors] = useState({});
+    const [serverError, setServerError] = useState('');
+
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
-        setFormData(prev => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
+        const nextValue = type === 'checkbox' ? checked : value;
+        setFormData(prev => ({ ...prev, [name]: nextValue }));
+        setErrors(prev => ({ ...prev, [name]: '' }));
+        if (serverError) setServerError('');
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        await handleRegister({
-            email: formData.email,
-            contact: formData.contactNumber,
-            password: formData.password,
-            isSeller: formData.isSeller,
-            fullname: formData.fullName
-        });
-        navigate("/");
+
+        const nextErrors = validateRegister(formData);
+        setErrors(nextErrors);
+
+        if (Object.keys(nextErrors).length > 0) {
+            return;
+        }
+
+        try {
+            const user = await handleRegister({
+                email: formData.email,
+                contact: formData.contactNumber,
+                password: formData.password,
+                isSeller: formData.isSeller,
+                fullname: formData.fullName
+            });
+
+            if (user) navigate('/');
+        } catch (error) {
+            const apiError = error?.response?.data;
+            const message = apiError?.message || (Array.isArray(apiError?.errors) ? apiError.errors[0]?.msg : 'Registration failed. Please try again.');
+            setServerError(message);
+        }
     };
 
-    const inputStyle = {
+    const inputStyle = (fieldName) => ({
         color: '#1b1c1a',
-        borderBottom: '1px solid #d0c5b5',
+        borderBottom: `1px solid ${errors[fieldName] ? '#d94f4f' : '#d0c5b5'}`,
         fontFamily: "'Inter', sans-serif"
+    });
+
+    const handleFocus = (fieldName) => (e) => {
+        e.target.style.borderBottomColor = errors[fieldName] ? '#d94f4f' : '#C9A96E';
     };
 
-    const handleFocus = (e) => { e.target.style.borderBottomColor = '#C9A96E'; };
-    const handleBlur = (e) => { e.target.style.borderBottomColor = '#d0c5b5'; };
+    const handleBlur = (fieldName) => (e) => {
+        e.target.style.borderBottomColor = errors[fieldName] ? '#d94f4f' : '#d0c5b5';
+    };
 
     return (
         <>
-            {/* Google Fonts */}
             <link
                 href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap"
                 rel="stylesheet"
@@ -53,7 +108,6 @@ const Register = () => {
                 className="min-h-screen flex flex-col lg:flex-row selection:bg-[#C9A96E]/30"
                 style={{ backgroundColor: '#fbf9f6', fontFamily: "'Inter', sans-serif" }}
             >
-                {/* ── LEFT: Editorial Image Panel ── */}
                 <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden" style={{ backgroundColor: '#f5f3f0' }}>
                     <img
                         src="/snitch_editorial_warm.png"
@@ -87,14 +141,11 @@ const Register = () => {
                     </div>
                 </div>
 
-                {/* ── RIGHT: Form Panel ── */}
                 <div
                     className="w-full lg:w-1/2 flex items-center justify-center min-h-screen px-8 sm:px-14 lg:px-20 py-16 overflow-y-auto"
                     style={{ backgroundColor: '#fbf9f6' }}
                 >
                     <div className="w-full max-w-sm">
-
-                        {/* Mobile brand mark */}
                         <div className="lg:hidden mb-14">
                             <span
                                 className="text-sm tracking-[0.35em] uppercase"
@@ -104,11 +155,8 @@ const Register = () => {
                             </span>
                         </div>
 
-                        {/* Header */}
                         <div className="mb-12">
-                            <p
-                                className="text-[11px] sm:text-xs uppercase tracking-[0.22em] mb-4 font-medium text-[#C9A96E]"
-                            >
+                            <p className="text-[11px] sm:text-xs uppercase tracking-[0.22em] mb-4 font-medium text-[#C9A96E]">
                                 Welcome to Snitch
                             </p>
                             <h1
@@ -119,10 +167,16 @@ const Register = () => {
                             </h1>
                         </div>
 
-                        {/* Form */}
                         <form onSubmit={handleSubmit} className="flex flex-col gap-9">
+                            {serverError && (
+                                <div
+                                    className="rounded-sm border px-3 py-2 text-xs"
+                                    style={{ borderColor: '#f4b5b5', backgroundColor: '#fff3f3', color: '#b42318' }}
+                                >
+                                    {serverError}
+                                </div>
+                            )}
 
-                            {/* Full Name */}
                             <div className="flex flex-col gap-2">
                                 <label
                                     htmlFor="reg-fullName"
@@ -136,16 +190,16 @@ const Register = () => {
                                     name="fullName"
                                     value={formData.fullName}
                                     onChange={handleChange}
-                                    required
                                     placeholder="e.g. John Doe"
                                     className="w-full bg-transparent outline-none py-3 text-sm transition-colors duration-300"
-                                    style={inputStyle}
-                                    onFocus={handleFocus}
-                                    onBlur={handleBlur}
+                                    style={inputStyle('fullName')}
+                                    onFocus={handleFocus('fullName')}
+                                    onBlur={handleBlur('fullName')}
+                                    aria-invalid={Boolean(errors.fullName)}
                                 />
+                                {errors.fullName && <span className="text-[11px] text-[#d94f4f]">{errors.fullName}</span>}
                             </div>
 
-                            {/* Contact Number */}
                             <div className="flex flex-col gap-2">
                                 <label
                                     htmlFor="reg-contact"
@@ -160,16 +214,16 @@ const Register = () => {
                                     name="contactNumber"
                                     value={formData.contactNumber}
                                     onChange={handleChange}
-                                    required
                                     placeholder="+91 98765 43210"
                                     className="w-full bg-transparent outline-none py-3 text-sm transition-colors duration-300"
-                                    style={inputStyle}
-                                    onFocus={handleFocus}
-                                    onBlur={handleBlur}
+                                    style={inputStyle('contactNumber')}
+                                    onFocus={handleFocus('contactNumber')}
+                                    onBlur={handleBlur('contactNumber')}
+                                    aria-invalid={Boolean(errors.contactNumber)}
                                 />
+                                {errors.contactNumber && <span className="text-[11px] text-[#d94f4f]">{errors.contactNumber}</span>}
                             </div>
 
-                            {/* Email */}
                             <div className="flex flex-col gap-2">
                                 <label
                                     htmlFor="reg-email"
@@ -184,16 +238,16 @@ const Register = () => {
                                     name="email"
                                     value={formData.email}
                                     onChange={handleChange}
-                                    required
                                     placeholder="hello@example.com"
                                     className="w-full bg-transparent outline-none py-3 text-sm transition-colors duration-300"
-                                    style={inputStyle}
-                                    onFocus={handleFocus}
-                                    onBlur={handleBlur}
+                                    style={inputStyle('email')}
+                                    onFocus={handleFocus('email')}
+                                    onBlur={handleBlur('email')}
+                                    aria-invalid={Boolean(errors.email)}
                                 />
+                                {errors.email && <span className="text-[11px] text-[#d94f4f]">{errors.email}</span>}
                             </div>
 
-                            {/* Password */}
                             <div className="flex flex-col gap-2">
                                 <label
                                     htmlFor="reg-password"
@@ -208,16 +262,16 @@ const Register = () => {
                                     name="password"
                                     value={formData.password}
                                     onChange={handleChange}
-                                    required
                                     placeholder="••••••••"
                                     className="w-full bg-transparent outline-none py-3 text-sm transition-colors duration-300"
-                                    style={inputStyle}
-                                    onFocus={handleFocus}
-                                    onBlur={handleBlur}
+                                    style={inputStyle('password')}
+                                    onFocus={handleFocus('password')}
+                                    onBlur={handleBlur('password')}
+                                    aria-invalid={Boolean(errors.password)}
                                 />
+                                {errors.password && <span className="text-[11px] text-[#d94f4f]">{errors.password}</span>}
                             </div>
 
-                            {/* Register as Seller — minimal checkbox */}
                             <label
                                 htmlFor="reg-isSeller"
                                 className="flex items-center gap-4 cursor-pointer group"
@@ -231,7 +285,6 @@ const Register = () => {
                                         onChange={handleChange}
                                         className="peer sr-only"
                                     />
-                                    {/* Custom checkbox */}
                                     <div
                                         className="w-4 h-4 border transition-all duration-200 flex items-center justify-center peer-checked:border-[#C9A96E]"
                                         style={{
@@ -253,7 +306,20 @@ const Register = () => {
                                 </span>
                             </label>
 
-                            {/* Sign Up Button */}
+                            {formData.isSeller && (
+                                <div
+                                    className="rounded-sm border px-3 py-2 text-[11px] leading-relaxed"
+                                    style={{
+                                        borderColor: '#eadcc3',
+                                        backgroundColor: '#f9f3e9',
+                                        color: '#6e5637',
+                                        fontFamily: "'Inter', sans-serif"
+                                    }}
+                                >
+                                    <span className="font-medium" style={{ color: '#a7793d' }}>Note:</span> Google sign-up is available for buyers only. Sellers can continue with email registration.
+                                </div>
+                            )}
+
                             <button
                                 type="submit"
                                 className="w-full py-4 text-[12px] sm:text-[13px] uppercase tracking-[0.25em] font-medium transition-all duration-300 mt-2"
@@ -270,17 +336,14 @@ const Register = () => {
                                 Sign Up
                             </button>
 
-                            {/* Divider */}
                             <div className="flex items-center gap-4">
                                 <div className="flex-1 h-px" style={{ backgroundColor: '#e4e2df' }} />
                                 <span className="text-[11px] uppercase tracking-[0.15em] text-[#B5ADA3]">or</span>
                                 <div className="flex-1 h-px" style={{ backgroundColor: '#e4e2df' }} />
                             </div>
 
-                            {/* Google SSO */}
                             <ContinueWithGoogle />
 
-                            {/* Footer Link */}
                             <p className="text-center text-[12px] sm:text-[13px] text-[#B5ADA3]">
                                 Already have an account?{' '}
                                 <a
