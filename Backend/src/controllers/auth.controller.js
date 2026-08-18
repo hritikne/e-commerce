@@ -102,9 +102,14 @@ export const googleCallback = async (req, res) => {
         expiresIn: "7d"
     })
 
-    res.cookie("token", token)
+    res.cookie("token", token, {
+    httpOnly: true,
+    secure: true,
+    sameSite: "none",
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+})
 
-    res.redirect("https://e-commerce-1-wqla.onrender.com")
+res.redirect("https://e-commerce-1-wqla.onrender.com")
 }
 
 export const logout = async (req, res) => {
