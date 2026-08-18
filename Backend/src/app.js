@@ -10,15 +10,28 @@ import { Strategy as GoogleStrategy } from "passport-google-oauth20"
 import { config } from "./config/config.js";
 import searchRouter from "./routes/search.route.js";
 const app = express();
+const allowedOrigins = [
+    "https://e-commerce-1-wqla.onrender.com",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173"
+];
 
 app.use(morgan("dev"));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(cors({
-    origin: "https://e-commerce-1-wqla.onrender.com",
-    methods: [ "GET", "POST", "PUT", "DELETE" ],
-    credentials: true
+    origin: (origin, callback) => {
+        if (!origin || allowedOrigins.includes(origin)) {
+            callback(null, true);
+            return;
+        }
+
+        callback(new Error("Not allowed by CORS"));
+    },
+    methods: [ "GET", "POST", "PUT", "DELETE", "OPTIONS" ],
+    credentials: true,
+    allowedHeaders: [ "Content-Type", "Authorization" ]
 }))
 
 

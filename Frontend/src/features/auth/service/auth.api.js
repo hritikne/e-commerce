@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const authApiInstance = axios.create({
-    baseURL: " https://e-commerce-1-l2lo.onrender.com/api/auth",
+    baseURL: import.meta.env.VITE_AUTH_API_URL || "https://e-commerce-1-l2lo.onrender.com/api/auth",
     withCredentials: true,
 })
 

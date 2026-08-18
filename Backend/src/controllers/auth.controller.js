@@ -11,7 +11,12 @@ async function sendTokenResponse(user, res, message) {
         expiresIn: "7d"
     })
 
-    res.cookie("token", token)
+    res.cookie("token", token, {
+        httpOnly: true,
+        secure: true,
+        sameSite: "none",
+        maxAge: 7 * 24 * 60 * 60 * 1000
+    })
 
     res.status(200).json({
         message,
@@ -103,17 +108,21 @@ export const googleCallback = async (req, res) => {
     })
 
     res.cookie("token", token, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
-    maxAge: 7 * 24 * 60 * 60 * 1000,
-})
+        httpOnly: true,
+        secure: true,
+        sameSite: "none",
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+    })
 
-res.redirect("https://e-commerce-1-wqla.onrender.com")
+    res.redirect("https://e-commerce-1-wqla.onrender.com")
 }
 
 export const logout = async (req, res) => {
-    res.clearCookie("token")
+    res.clearCookie("token", {
+        httpOnly: true,
+        secure: true,
+        sameSite: "none"
+    })
 
     res.status(200).json({
         message: "Logged out successfully",
