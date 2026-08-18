@@ -8,7 +8,7 @@ export default defineConfig({
   server: {
     proxy: {
       "/api": {
-        target: "http://localhost:3000",
+        target: "https://e-commerce-1-l2lo.onrender.com",
         changeOrigin: true,
         secure: false,
       }

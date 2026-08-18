@@ -104,7 +104,7 @@ export const googleCallback = async (req, res) => {
 
     res.cookie("token", token)
 
-    res.redirect("http://localhost:5173/")
+    res.redirect("https://e-commerce-1-wqla.onrender.com")
 }
 
 export const logout = async (req, res) => {

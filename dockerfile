@@ -3,11 +3,11 @@ FROM node:20-alpine AS frontend_builder
 
 WORKDIR /app
 
-COPY ./frontend/package*.json /app
+COPY ./Frontend/package*.json /app
 
 RUN npm install
 
-COPY ./frontend /app
+COPY ./Frontend /app
 
 RUN npm run build
 
@@ -16,11 +16,11 @@ FROM node:20-alpine
 
 WORKDIR /app
 
-COPY ./backend/package*.json /app
+COPY ./Backend/package*.json /app
 
 RUN npm install
 
-COPY ./backend /app
+COPY ./Backend /app
 
 COPY --from=frontend_builder /app/dist /app/public
 
