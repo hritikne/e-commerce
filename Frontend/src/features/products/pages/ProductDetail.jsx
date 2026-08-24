@@ -8,6 +8,7 @@ const ProductDetail = () => {
     const [ product, setProduct ] = useState(null);
     const [ selectedImage, setSelectedImage ] = useState(0);
     const [ selectedAttributes, setSelectedAttributes ] = useState({});
+    const [ loading, setLoading ] = useState(true);
     const navigate = useNavigate();
     const { handleGetProductById } = useProduct();
     const { handleAddItem } = useCart()
@@ -15,13 +16,17 @@ const ProductDetail = () => {
 
 
 
-    async function fetchProductDetails() {
+     async function fetchProductDetails() {
+        setLoading(true);
+        setProduct(null);
         try {
             const data = await handleGetProductById(productId);
             // Handle both cases depending on how API is structured
             setProduct(data?.product || data);
         } catch (error) {
             console.error("Failed to fetch product details", error);
+        } finally {
+            setLoading(false);
         }
     }
 
